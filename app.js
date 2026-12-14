@@ -15,7 +15,7 @@ const DEFAULT_SETTINGS = {
   theme: 'system',
   lookbackDays: 45
 };
-const PALETTE = ['#7c5cff','#4dabf7','#3ddc97','#ffa94d','#ff5d73','#f783ac','#ffd43b','#20c997','#748ffc','#e599f7'];
+const PALETTE = ['#e2a53c','#7fb3dc','#8ccf98','#f07a68','#b99ad8','#d993b4','#5fb8ad','#c9b458','#93a0d8','#d8925e'];
 
 function load() {
   try {
@@ -43,7 +43,7 @@ const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 let toastTimer;
 function toast(msg, ms = 2800) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, ms); }
 
-function courseOf(a) { return S.courses[a.courseId] || { name: 'No class', color: '#7c5cff' }; }
+function courseOf(a) { return S.courses[a.courseId] || { name: 'No class', color: '#e2a53c' }; }
 function ensureCourse(id, name) {
   if (!S.courses[id]) {
     const used = Object.keys(S.courses).length;
@@ -235,12 +235,12 @@ function searchMatch(a) {
 function rowHTML(a) {
   const c = courseOf(a), p = priority(a), d = dueLabel(a);
   const pct = a.estMinutes ? Math.min(100, Math.round((a.minutesSpent || 0) / a.estMinutes * 100)) : 0;
-  const subs = a.subtasks?.length ? ` · ✓ ${a.subtasks.filter(s => s.done).length}/${a.subtasks.length}` : '';
+  const subs = a.subtasks?.length ? ` · ${a.subtasks.filter(s => s.done).length}/${a.subtasks.length} steps` : '';
   return `<div class="arow ${a.status === 'done' ? 'done' : ''}" style="--cc:${c.color}" data-open="${a.id}">
     <button class="check ${a.status === 'done' ? 'on' : ''}" data-toggle="${a.id}" title="Mark done" aria-label="${a.status === 'done' ? 'Mark not done' : 'Mark done'}: ${esc(a.title)}">${a.status === 'done' ? '✓' : ''}</button>
     <div class="amain">
       <div class="atitle">${hl(a.title)}</div>
-      <div class="ameta"><span>${esc(c.name)}</span><span class="tag">${esc(a.type)}</span><span>⏱ ${fmtMin(remaining(a))} left${subs}</span>${a.status === 'doing' ? '<span>• In progress</span>' : ''}${a.source === 'classroom' ? '<span class="src">Classroom</span>' : ''}</div>
+      <div class="ameta"><span><i class="dot"></i>${esc(c.name)}</span><span class="tag">${esc(a.type)}</span><span>${fmtMin(remaining(a))} left${subs}</span>${a.status === 'doing' ? '<span>• In progress</span>' : ''}${a.source === 'classroom' ? '<span class="src">Classroom</span>' : ''}</div>
     </div>
     <div class="aright">
       <span class="due ${d.cls}">${d.text}</span>
@@ -286,7 +286,7 @@ function renderToday() {
   </div>
   <div class="grid two mt">
     <div class="card"><h3>Do these first <span class="count">by priority</span></h3>
-      <div class="alist">${top.length ? top.map(rowHTML).join('') : '<div class="empty">Nothing open. You\'re all caught up 🎉</div>'}</div>
+      <div class="alist">${top.length ? top.map(rowHTML).join('') : '<div class="empty">Nothing open. You\'re all caught up.</div>'}</div>
     </div>
     <div class="card"><h3>Today's study plan</h3>
       ${todayBlocks.length ? `<div class="alist">${todayBlocks.map(blockHTML).join('')}</div>` : '<div class="empty">No study time planned today.' + (plan.days[0].cap === 0 ? ' (Your free time for today is used up or set to 0 in Settings.)' : '') + '</div>'}
@@ -301,11 +301,11 @@ function skeletonHTML() {
 function onboardingHTML() {
   const hasId = !!clientId();
   return `<div class="card" style="max-width:720px">
-    <h3>Welcome to Assignment Vault 🔐</h3>
+    <h3>Welcome to Assignment Vault</h3>
     <p style="color:var(--muted);margin-top:0">Pull your assignments from Google Classroom (or add them yourself). The Vault estimates how long each one will take, ranks what to do first, and builds a day-by-day study plan around the free time you set.</p>
     <div class="btn-row">
-      <button class="btn primary" data-action="sync">↻ ${hasId ? 'Sync Google Classroom' : 'Connect Google Classroom'}</button>
-      <button class="btn" data-action="add">＋ Add an assignment</button>
+      <button class="btn primary" data-action="sync">${hasId ? 'Sync Google Classroom' : 'Connect Google Classroom'}</button>
+      <button class="btn" data-action="add">Add an assignment</button>
       <button class="btn ghost" data-action="demo">Try with demo data</button>
     </div>
     ${hasId ? '' : '<p class="hint" style="margin-top:14px">To sync Classroom, add your Google Client ID in Settings first (one-time setup).</p>'}
@@ -319,7 +319,7 @@ function blockHTML(b) {
   const c = courseOf(b.a);
   return `<div class="block" style="--cc:${c.color}" data-focus="${b.a.id}" title="Start a focus session">
     <div class="t">${fmtTime(b.start)}<br>${fmtMin(b.len)}</div>
-    <div><div class="n">${esc(b.a.title)}</div><div class="c">${esc(c.name)} · ${b.a.type === 'test' || b.a.type === 'quiz' ? 'study / review' : 'work on it'}</div></div>
+    <div><div class="n">${esc(b.a.title)}</div><div class="c"><i class="dot"></i>${esc(c.name)} · ${b.a.type === 'test' || b.a.type === 'quiz' ? 'study / review' : 'work on it'}</div></div>
   </div>`;
 }
 function renderAssignments() {
@@ -372,8 +372,8 @@ function renderPlanner() {
     return `<div class="day ${i === 0 ? 'today' : ''}">
       <div class="day-h"><strong>${label}</strong><span>${d.date.toLocaleDateString([], { month: 'short', day: 'numeric' })} · ${fmtMin(d.used)} / ${fmtMin(d.cap)}</span></div>
       <div class="load ${pct > 90 ? 'full' : pct > 60 ? 'mid' : ''}"><div style="width:${pct}%"></div></div>
-      ${d.blocks.length ? d.blocks.map(blockHTML).join('') : `<div class="hint">${d.cap ? 'Free day 🙌' : 'No study time set'}</div>`}
-      ${d.dueHere.map(a => `<div class="duemark" data-open="${a.id}" style="cursor:pointer">⚑ Due: ${esc(a.title)}</div>`).join('')}
+      ${d.blocks.length ? d.blocks.map(blockHTML).join('') : `<div class="hint">${d.cap ? 'Nothing planned' : 'No study time set'}</div>`}
+      ${d.dueHere.map(a => `<div class="duemark" data-open="${a.id}" style="cursor:pointer">Due: ${esc(a.title)}</div>`).join('')}
     </div>`;
   }).join('')}</div>`;
 }
@@ -389,7 +389,7 @@ function renderCalendar() {
     const shown = items.slice(0, 3);
     cells += `<div class="cell ${d.getMonth() !== m ? 'other' : ''} ${dayKey(d) === dayKey(new Date()) ? 'today' : ''}">
       <div class="d">${d.getDate()}</div>
-      ${shown.map(a => `<div class="ev ${a.status === 'done' ? 'done' : ''}" style="--cc:${courseOf(a).color}" data-open="${a.id}" title="${esc(a.title)}">${esc(a.title)}</div>`).join('')}
+      ${shown.map(a => `<div class="ev ${a.status === 'done' ? 'done' : ''}" style="--cc:${courseOf(a).color}" data-open="${a.id}" title="${esc(a.title)}"><i class="dot"></i>${esc(a.title)}</div>`).join('')}
       ${items.length > 3 ? `<div class="more">+${items.length - 3} more</div>` : ''}
     </div>`;
   }
@@ -408,7 +408,7 @@ function renderClasses() {
     const open = list.filter(a => a.status !== 'done');
     const f = courseFactor(id);
     return `<div class="card class-card" style="--cc:${c.color}">
-      <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(c.name)}</h3><input type="color" class="color-in" value="${c.color}" data-color="${esc(id)}"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0"><i class="dot"></i>${esc(c.name)}</h3><input type="color" class="color-in" value="${c.color}" data-color="${esc(id)}"></div>
       <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:12px">
         <div><div class="big">${open.length}</div><div class="hint">open</div></div>
         <div><div class="big">${fmtMin(open.reduce((s, a) => s + remaining(a), 0))}</div><div class="hint">work left</div></div>
@@ -422,7 +422,7 @@ function renderSettings() {
   return `<div class="settings">
     <div class="card">
       <h3>Google Classroom</h3>
-      <label>Google OAuth Client ID<span class="secret"><input id="sClient" type="password" autocomplete="off" spellcheck="false" value="${esc(st.clientId || '')}" placeholder="${esc(window.AV_CONFIG?.GOOGLE_CLIENT_ID ? 'Using built-in Client ID' : 'xxxxxxxx.apps.googleusercontent.com')}"><button type="button" data-action="toggleSecret" aria-label="Show Client ID" title="Show / hide">👁</button></span></label>
+      <label>Google OAuth Client ID<span class="secret"><input id="sClient" type="password" autocomplete="off" spellcheck="false" value="${esc(st.clientId || '')}" placeholder="${esc(window.AV_CONFIG?.GOOGLE_CLIENT_ID ? 'Using built-in Client ID' : 'xxxxxxxx.apps.googleusercontent.com')}"><button type="button" data-action="toggleSecret" aria-label="Show Client ID">Show</button></span></label>
       <p class="hint">${window.AV_CONFIG?.GOOGLE_CLIENT_ID ? 'A Client ID is already built into this site. Only fill this in to override it.' : 'One-time setup, about 5 minutes:'}</p>
       ${window.AV_CONFIG?.GOOGLE_CLIENT_ID ? '' : `<ol class="steps">
         <li>Go to <b>console.cloud.google.com</b> and create a project (e.g. "Assignment Vault").</li>
@@ -432,7 +432,7 @@ function renderSettings() {
         <li>Authorized JavaScript origins: <code>${esc(location.origin)}</code></li>
         <li>Copy the Client ID and paste it above.</li></ol>`}
       <label class="mt">Pull assignments from the last (days)<input type="number" id="sLook" min="7" max="365" value="${st.lookbackDays}"></label>
-      <div class="btn-row mt"><button class="btn primary" data-action="saveSettings">Save</button><button class="btn" data-action="sync">↻ Sync now</button><button class="btn ghost" data-action="signout">Sign out of Google</button></div>
+      <div class="btn-row mt"><button class="btn primary" data-action="saveSettings">Save</button><button class="btn" data-action="sync">Sync now</button><button class="btn ghost" data-action="signout">Sign out of Google</button></div>
     </div>
     <div class="card">
       <h3>My study time</h3>
@@ -450,13 +450,13 @@ function renderSettings() {
     <div class="card">
       <h3>Backup &amp; data</h3>
       <p class="hint" style="margin-top:0">Everything is saved only in this browser. Export a backup to move it to another device.</p>
-      <div class="btn-row"><button class="btn" data-action="export">⬇ Export backup</button><label class="btn" style="display:inline-block">⬆ Import backup<input type="file" id="importFile" accept=".json" hidden></label><button class="btn" data-action="ics">📅 Export to calendar (.ics)</button></div>
+      <div class="btn-row"><button class="btn" data-action="export">Export backup</button><label class="btn" style="display:inline-block">Import backup<input type="file" id="importFile" accept=".json" hidden></label><button class="btn" data-action="ics">Export to calendar (.ics)</button></div>
       <div class="btn-row mt"><button class="btn ghost" data-action="demo">Load demo data</button><button class="btn danger" data-action="wipe">Delete all data</button></div>
     </div>
     <div class="card">
       <h3>Reminders</h3>
       <p class="hint" style="margin-top:0">Get a browser notification when you open the Vault and something is due within 24 hours.</p>
-      <button class="btn" data-action="notify">${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '✓ Reminders on' : 'Turn on reminders'}</button>
+      <button class="btn" data-action="notify">${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? 'Reminders are on' : 'Turn on reminders'}</button>
     </div>
   </div>`;
 }
@@ -484,7 +484,7 @@ function renderFocus() {
       ${a ? `${rowHTML(a)}
         <p class="hint">Focus time is added to this assignment's "time spent", so the planner knows what's left.</p>
         ${a.subtasks?.length ? `<div class="group-h">Checklist</div>${a.subtasks.map((s, i) => `<label class="st"><input type="checkbox" data-sub="${a.id}|${i}" ${s.done ? 'checked' : ''}> ${esc(s.text)}</label>`).join('')}` : ''}
-        <div class="btn-row mt"><button class="btn" data-action="markDoneFocus">✓ Mark done</button></div>`
+        <div class="btn-row mt"><button class="btn" data-action="markDoneFocus">Mark done</button></div>`
         : '<div class="empty">Pick an assignment (or click a block in your Study Plan) to log time to it.</div>'}
       <div class="group-h">Tips</div>
       <ol class="steps"><li>Phone in another room, one tab open.</li><li>Before starting, write the one thing you'll finish this session.</li><li>On breaks, stand up and look away from the screen.</li></ol>
@@ -602,7 +602,7 @@ function onCompleted(a) {
 function toggleDone(id) {
   const a = S.assignments.find(x => x.id === id); if (!a) return;
   if (a.status === 'done') { a.status = a.minutesSpent ? 'doing' : 'todo'; a.manualDone = false; }
-  else { a.status = 'done'; a.manualDone = true; onCompleted(a); toast('Nice! ✓ ' + a.title.slice(0, 40)); }
+  else { a.status = 'done'; a.manualDone = true; onCompleted(a); toast('Done: ' + a.title.slice(0, 50)); }
   save(); render();
 }
 
@@ -700,7 +700,7 @@ async function sync() {
     if (/disabled|not been used|SERVICE_DISABLED/i.test(m)) m = 'The Classroom API is not enabled in your Google Cloud project.';
     else if (/admin|domain|policy|access_denied|not allowed/i.test(m)) m = 'Google blocked access. If this is a school account, your school may not allow outside apps. ' + m;
     toast('Sync failed: ' + m, 7000);
-  } finally { syncing = false; topload(100); setTimeout(() => topload(null), 400); btn.disabled = false; btn.textContent = '↻ Sync Google Classroom'; if (!S.assignments.length) render(); }
+  } finally { syncing = false; topload(100); setTimeout(() => topload(null), 400); btn.disabled = false; btn.textContent = 'Sync Google Classroom'; if (!S.assignments.length) render(); }
 }
 function signOut() {
   if (token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(token, () => { });
@@ -767,7 +767,7 @@ document.addEventListener('click', e => {
   if (t.dataset.edel) { editSubs.splice(Number(t.dataset.edel), 1); return renderSubs(); }
   const act = t.dataset.action;
   if (act === 'sync') sync();
-  else if (act === 'toggleSecret') { const i = t.parentElement.querySelector('input'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; t.textContent = show ? '🙈' : '👁'; t.setAttribute('aria-label', show ? 'Hide Client ID' : 'Show Client ID'); }
+  else if (act === 'toggleSecret') { const i = t.parentElement.querySelector('input'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; t.textContent = show ? 'Hide' : 'Show'; t.setAttribute('aria-label', show ? 'Hide Client ID' : 'Show Client ID'); }
   else if (act === 'add') openEditor();
   else if (act === 'demo') loadDemo();
   else if (act === 'signout') signOut();
@@ -836,7 +836,7 @@ function applyTheme(animate) {
   const t = S.settings.theme === 'system' ? sys : S.settings.theme;
   if (animate) { document.body.classList.add('theme-anim'); setTimeout(() => document.body.classList.remove('theme-anim'), 350); }
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#f4f5fb' : '#0c0d14');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#f5f1e8' : '#141311');
 }
 $('#themeBtn').onclick = () => { S.settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; applyTheme(true); save(); if (view === 'settings') render(); };
 window.matchMedia && matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => { if (S.settings.theme === 'system') applyTheme(true); });

@@ -1,4 +1,4 @@
-# 🔐 Assignment Vault
+# Assignment Vault
 
 A free assignment keeper that pulls your work from **Google Classroom**, estimates how long each assignment takes, ranks what to do first, and builds a day-by-day **study plan** around your free time.
 

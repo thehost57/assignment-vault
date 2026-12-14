@@ -6,7 +6,7 @@
 <title>Assignment Vault</title>
 <meta name="description" content="Assignment Vault syncs your Google Classroom assignments, estimates how long each one takes, ranks what to do first, and builds a study plan around your free time. Free, private, no account.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://classroom.googleapis.com https://accounts.google.com/gsi/ https://oauth2.googleapis.com; frame-src https://accounts.google.com/gsi/; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'">
-<meta name="theme-color" content="#7c5cff">
+<meta name="theme-color" content="#141311">
 <link rel="canonical" href="https://thehost57.github.io/assignment-vault/">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
@@ -29,7 +29,7 @@
 <meta name="twitter:image" content="https://thehost57.github.io/assignment-vault/assets/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
@@ -50,17 +50,17 @@
       </div>
     </div>
     <nav class="nav" id="nav" aria-label="Main">
-      <button data-view="today" class="active"><span class="ico">◎</span>Today</button>
-      <button data-view="assignments"><span class="ico">☰</span>Assignments</button>
-      <button data-view="planner"><span class="ico">▦</span>Study Plan</button>
-      <button data-view="calendar"><span class="ico">▣</span>Calendar</button>
-      <button data-view="focus"><span class="ico">◴</span>Focus Timer</button>
-      <button data-view="classes"><span class="ico">◈</span>Classes</button>
-      <button data-view="settings"><span class="ico">⚙</span>Settings</button>
+      <button data-view="today" class="active">Today</button>
+      <button data-view="assignments">Assignments</button>
+      <button data-view="planner">Study Plan</button>
+      <button data-view="calendar">Calendar</button>
+      <button data-view="focus">Focus Timer</button>
+      <button data-view="classes">Classes</button>
+      <button data-view="settings">Settings</button>
     </nav>
     <div class="sidebar-foot">
-      <button class="btn primary full" id="syncBtn">↻ Sync Google Classroom</button>
-      <button class="btn ghost full" id="addBtn">＋ Add assignment</button>
+      <button class="btn primary full" id="syncBtn">Sync Google Classroom</button>
+      <button class="btn ghost full" id="addBtn">Add assignment</button>
     </div>
   </aside>
 
@@ -117,7 +117,7 @@
       <label>Points<input type="number" name="points" min="0"></label>
       <label>Notes<textarea name="notes" rows="3" maxlength="4000"></textarea></label>
       <div class="subtasks">
-        <div class="subtasks-head"><strong>Checklist</strong><button type="button" class="btn ghost sm" id="addSubtask">＋ Step</button></div>
+        <div class="subtasks-head"><strong>Checklist</strong><button type="button" class="btn ghost sm" id="addSubtask">Add step</button></div>
         <div id="subtaskList"></div>
       </div>
       <div class="hint" id="estHint"></div>
@@ -136,19 +136,18 @@
 <!-- Mobile -->
 <div class="backdrop" id="backdrop" hidden></div>
 <nav class="bottom-nav" aria-label="Quick navigation">
-  <button data-view="today"><span>◎</span>Today</button>
-  <button data-view="assignments"><span>☰</span>Tasks</button>
-  <button data-view="planner"><span>▦</span>Plan</button>
-  <button data-view="focus"><span>◴</span>Focus</button>
-  <button id="moreBtn" type="button"><span>⋯</span>More</button>
+  <button data-view="today">Today</button>
+  <button data-view="assignments">Tasks</button>
+  <button data-view="planner">Plan</button>
+  <button data-view="focus">Focus</button>
+  <button id="moreBtn" type="button">More</button>
 </nav>
 
 <!-- Contact -->
-<a class="fab" href="https://github.com/thehost57/assignment-vault/issues/new" target="_blank" rel="noopener" title="Send feedback or report a bug" aria-label="Contact: send feedback or report a bug"><span aria-hidden="true">💬</span><span class="fab-label">Contact</span></a>
+<a class="fab" href="https://github.com/thehost57/assignment-vault/issues/new" target="_blank" rel="noopener" title="Send feedback or report a bug" aria-label="Contact: send feedback or report a bug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span class="fab-label">Contact</span></a>
 
 <!-- Privacy notice (we don't use cookies) -->
 <div class="cookie" id="cookieBanner" role="region" aria-label="Privacy notice" hidden>
-  <span aria-hidden="true">🍪</span>
   <p><b>No cookies, no tracking.</b> Your assignments are saved only in this browser. <a href="privacy.html">Privacy policy</a></p>
   <button class="btn primary sm" id="cookieOk">Got it</button>
 </div>
