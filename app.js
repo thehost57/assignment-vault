@@ -193,7 +193,7 @@ function buildPlan() {
 }
 
 // ---------- Rendering ----------
-let view = 'today';
+let view = 'today', firstPaint = true;
 let filter = { status: 'active', course: 'all', sort: 'priority', type: 'all' };
 let calMonth = new Date(); calMonth.setDate(1);
 const titles = {
@@ -212,7 +212,7 @@ function render() {
   $('#viewSub').textContent = titles[view][1]();
   $('#syncStatus').textContent = S.lastSync ? 'Synced ' + timeAgo(S.lastSync) : 'Not synced yet';
   const fn = { today: renderToday, assignments: renderAssignments, planner: renderPlanner, calendar: renderCalendar, focus: renderFocus, classes: renderClasses, settings: renderSettings }[view];
-  $('#view').innerHTML = fn();
+  const v = $('#view'); v.innerHTML = fn(); if (firstPaint) { v.classList.add('first'); firstPaint = false; setTimeout(() => v.classList.remove('first'), 600); }
   if (view === 'focus') updateTimerUI();
 }
 function timeAgo(t) {
@@ -270,13 +270,14 @@ function renderToday() {
   const workTotal = S.assignments.filter(a => a.due && new Date(a.due) >= wk && new Date(a.due) < wkEnd).reduce((s, a) => s + (a.estMinutes || 0), 0);
   const workDone = S.assignments.filter(a => a.due && new Date(a.due) >= wk && new Date(a.due) < wkEnd).reduce((s, a) => s + (a.status === 'done' ? (a.estMinutes || 0) : Math.min(a.minutesSpent || 0, a.estMinutes || 0)), 0);
   const workPct = workTotal ? Math.round(workDone / workTotal * 100) : 0;
+  const n = (k, one, many) => `${k} ${k === 1 ? one : many}`;
+  const parts = [];
+  if (overdue.length) parts.push(`<a href="#" data-goto-filter="overdue"><b class="over">${n(overdue.length, 'assignment', 'assignments')} overdue</b></a>`);
+  parts.push(dueToday.length ? `<b>${n(dueToday.length, 'thing', 'things')} due today</b>` : 'nothing due today');
+  parts.push(`<b>${week.length}</b> due in the next 7 days`);
+  const list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0];
   return `
-  <div class="grid stats">
-    <div class="card stat red"><div class="lbl">Overdue</div><div class="num">${overdue.length}</div></div>
-    <div class="card stat orange"><div class="lbl">Due today</div><div class="num">${dueToday.length}</div></div>
-    <div class="card stat blue"><div class="lbl">Due in 7 days</div><div class="num">${week.length}</div></div>
-    <div class="card stat green"><div class="lbl">Study today</div><div class="num">${fmtMin(todayMin)}</div></div>
-  </div>
+  <p class="summary">You have ${list}. ${todayMin ? `Your plan for today is <b>${fmtMin(todayMin)}</b> of study, starting at <b>${fmtTime(todayBlocks[0].start)}</b>.` : 'No study time is planned for the rest of today.'}</p>
   ${plan.overflow.length ? overflowHTML(plan.overflow) : ''}
   <div class="card mt"><h3>This week's progress</h3>
     <div class="prog-row"><span>Assignments done</span><span><b>${wkDone}</b> / ${wkItems.length}</span></div>
@@ -341,7 +342,7 @@ function renderAssignments() {
     .map(([k, l]) => `<button class="chip ${filter.status === k ? 'on' : ''}" data-fstatus="${k}">${l}</button>`).join('');
   const total = list.filter(a => a.status !== 'done').reduce((s, a) => s + remaining(a), 0);
   let body;
-  if (!list.length) body = '<div class="empty">No assignments match.</div>';
+  if (!list.length) body = `<div class="empty">${$('#searchBox').value ? 'Nothing matches that search. Press Esc to clear it.' : filter.status === 'done' ? 'Finished assignments show up here. Tick the circle next to one to mark it done.' : filter.status === 'overdue' ? 'Nothing overdue. Nice.' : 'No assignments here yet. Sync Google Classroom or press N to add one.'}</div>`;
   else if (filter.sort === 'due') {
     const groups = {};
     const now = new Date();
@@ -394,9 +395,9 @@ function renderCalendar() {
     </div>`;
   }
   return `<div class="card"><div class="cal-head">
-      <button class="icon-btn" data-cal="-1">‹</button>
+      <button class="icon-btn" data-cal="-1" aria-label="Previous month"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <h3>${calMonth.toLocaleDateString([], { month: 'long', year: 'numeric' })}</h3>
-      <button class="icon-btn" data-cal="1">›</button>
+      <button class="icon-btn" data-cal="1" aria-label="Next month"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
       <button class="btn sm" data-cal="0">Today</button>
     </div>
     <div class="cal">${DOW.map(d => `<div class="dow">${d}</div>`).join('')}${cells}</div></div>`;
@@ -553,11 +554,11 @@ function openEditor(id) {
   renderSubs();
   $('#deleteBtn').style.display = a ? '' : 'none';
   updateEstHint();
-  $('#modalBack').hidden = false;
+  clearTimeout(closeTimer); $('#modalBack').classList.remove('closing'); $('#modalBack').hidden = false;
   setTimeout(() => f.title.focus(), 30);
 }
 function renderSubs() {
-  $('#subtaskList').innerHTML = editSubs.map((s, i) => `<div class="st"><input type="checkbox" data-esub="${i}" ${s.done ? 'checked' : ''}><input type="text" data-etext="${i}" value="${esc(s.text)}" placeholder="Step…"><button type="button" class="icon-btn" data-edel="${i}" style="width:30px;height:30px">✕</button></div>`).join('') || '<div class="hint">Break big assignments into small steps.</div>';
+  $('#subtaskList').innerHTML = editSubs.map((s, i) => `<div class="st"><input type="checkbox" data-esub="${i}" ${s.done ? 'checked' : ''}><input type="text" data-etext="${i}" value="${esc(s.text)}" placeholder="Step…"><button type="button" class="icon-btn" data-edel="${i}" style="width:30px;height:30px" aria-label="Remove step"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('') || '<div class="hint">Break big assignments into small steps.</div>';
 }
 function formDraft() {
   const f = $('#editForm');
@@ -566,7 +567,8 @@ function formDraft() {
 function updateEstHint() {
   $('#estHint').textContent = `Suggested estimate: ${fmtMin(estimate(formDraft()))} (based on type, points, difficulty${courseFactor(formDraft().courseId) !== 1 ? ' and your history in this class' : ''}). Leave blank to use it.`;
 }
-function closeEditor() { $('#modalBack').hidden = true; editing = null; }
+function closeEditor() { const m = $('#modalBack'); if (m.hidden) return; editing = null; m.classList.add('closing'); closeTimer = setTimeout(() => { m.hidden = true; m.classList.remove('closing'); }, 150); }
+let closeTimer;
 function saveEditor(e) {
   e.preventDefault();
   const f = $('#editForm');
@@ -753,13 +755,14 @@ function checkReminders() {
 
 // ---------- Events ----------
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-toggle],[data-open],[data-focus],[data-view],[data-action],[data-fstatus],[data-cal],[data-timer],[data-len],[data-edel],[data-goto]');
+  const t = e.target.closest('[data-toggle],[data-open],[data-focus],[data-view],[data-action],[data-fstatus],[data-cal],[data-timer],[data-len],[data-edel],[data-goto],[data-goto-filter]');
   if (!t) return;
   if (t.dataset.toggle) { e.stopPropagation(); return toggleDone(t.dataset.toggle); }
   if (t.dataset.open) return openEditor(t.dataset.open);
   if (t.dataset.focus) { if (T.assignId !== t.dataset.focus && !T.running) { T.assignId = t.dataset.focus; T.logged = 0; } else if (!T.running) T.assignId = t.dataset.focus; view = 'focus'; return render(); }
   if (t.dataset.view) { view = t.dataset.view; $('.sidebar').classList.remove('open'); return render(); }
   if (t.dataset.goto) { e.preventDefault(); view = t.dataset.goto; return render(); }
+  if (t.dataset.gotoFilter) { e.preventDefault(); filter.status = t.dataset.gotoFilter; view = 'assignments'; return render(); }
   if (t.dataset.fstatus) { filter.status = t.dataset.fstatus; return render(); }
   if (t.dataset.cal) { const v = Number(t.dataset.cal); if (v === 0) { calMonth = new Date(); calMonth.setDate(1); } else calMonth.setMonth(calMonth.getMonth() + v); return render(); }
   if (t.dataset.timer) { ({ toggle: timerToggle, reset: timerReset, skip: () => { logFocus(); T.left = 1; if (!T.running) { T.running = true; T.id = setInterval(tick, 1000); } } })[t.dataset.timer](); return; }
