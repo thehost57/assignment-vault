@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assignment Vault</title>
+<meta name="description" content="Assignment Vault: organize your Google Classroom assignments, estimate time, and plan when to study.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='6' y='10' width='52' height='46' rx='10' fill='%237c5cff'/><circle cx='32' cy='33' r='12' fill='none' stroke='white' stroke-width='5'/><path d='M32 21v6M32 39v6M20 33h6M38 33h6' stroke='white' stroke-width='4' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="46" rx="10"/><circle cx="32" cy="33" r="12"/><path d="M32 21v6M32 39v6M20 33h6M38 33h6"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Assignment Vault</div>
+        <div class="brand-sub" id="syncStatus">Not synced yet</div>
+      </div>
+    </div>
+    <nav class="nav" id="nav">
+      <button data-view="today" class="active"><span class="ico">◎</span>Today</button>
+      <button data-view="assignments"><span class="ico">☰</span>Assignments</button>
+      <button data-view="planner"><span class="ico">▦</span>Study Plan</button>
+      <button data-view="calendar"><span class="ico">▣</span>Calendar</button>
+      <button data-view="focus"><span class="ico">◴</span>Focus Timer</button>
+      <button data-view="classes"><span class="ico">◈</span>Classes</button>
+      <button data-view="settings"><span class="ico">⚙</span>Settings</button>
+    </nav>
+    <div class="sidebar-foot">
+      <button class="btn primary full" id="syncBtn">↻ Sync Google Classroom</button>
+      <button class="btn ghost full" id="addBtn">＋ Add assignment</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" id="menuToggle" aria-label="Menu">☰</button>
+      <div>
+        <h1 id="viewTitle">Today</h1>
+        <div class="subtitle" id="viewSub"></div>
+      </div>
+      <div class="top-actions">
+        <input type="search" id="searchBox" placeholder="Search assignments…">
+        <button class="icon-btn" id="themeBtn" title="Toggle light/dark">☾</button>
+      </div>
+    </header>
+    <section id="view" class="view"></section>
+  </main>
+</div>
+
+<!-- Assignment editor -->
+<div class="modal-back" id="modalBack" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2 id="modalTitle">Assignment</h2>
+      <button class="icon-btn" id="modalClose">✕</button>
+    </div>
+    <form id="editForm" class="form">
+      <label>Title<input name="title" required maxlength="200"></label>
+      <div class="row">
+        <label>Class<select name="courseId" id="courseSelect"></select></label>
+        <label>Type<select name="type">
+          <option value="homework">Homework</option><option value="test">Test / Exam</option><option value="quiz">Quiz</option>
+          <option value="essay">Essay / Writing</option><option value="project">Project</option><option value="lab">Lab</option>
+          <option value="reading">Reading</option><option value="discussion">Discussion</option><option value="video">Video</option><option value="other">Other</option>
+        </select></label>
+      </div>
+      <div class="row">
+        <label>Due date<input type="date" name="dueDate"></label>
+        <label>Due time<input type="time" name="dueTime" value="23:59"></label>
+      </div>
+      <div class="row">
+        <label>Time estimate (min)<input type="number" name="estMinutes" min="5" step="5"></label>
+        <label>Already spent (min)<input type="number" name="minutesSpent" min="0" step="5"></label>
+      </div>
+      <div class="row">
+        <label>Difficulty<select name="difficulty"><option value="1">Easy</option><option value="2">Medium</option><option value="3">Hard</option></select></label>
+        <label>Status<select name="status"><option value="todo">To do</option><option value="doing">In progress</option><option value="done">Done</option></select></label>
+      </div>
+      <label>Points<input type="number" name="points" min="0"></label>
+      <label>Notes<textarea name="notes" rows="3" maxlength="4000"></textarea></label>
+      <div class="subtasks">
+        <div class="subtasks-head"><strong>Checklist</strong><button type="button" class="btn ghost sm" id="addSubtask">＋ Step</button></div>
+        <div id="subtaskList"></div>
+      </div>
+      <div class="hint" id="estHint"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn danger" id="deleteBtn">Delete</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" id="cancelBtn">Cancel</button>
+        <button type="submit" class="btn primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
