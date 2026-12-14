@@ -229,7 +229,7 @@ function rowHTML(a) {
   const pct = a.estMinutes ? Math.min(100, Math.round((a.minutesSpent || 0) / a.estMinutes * 100)) : 0;
   const subs = a.subtasks?.length ? ` · ✓ ${a.subtasks.filter(s => s.done).length}/${a.subtasks.length}` : '';
   return `<div class="arow ${a.status === 'done' ? 'done' : ''}" style="--cc:${c.color}" data-open="${a.id}">
-    <button class="check ${a.status === 'done' ? 'on' : ''}" data-toggle="${a.id}" title="Mark done">${a.status === 'done' ? '✓' : ''}</button>
+    <button class="check ${a.status === 'done' ? 'on' : ''}" data-toggle="${a.id}" title="Mark done" aria-label="${a.status === 'done' ? 'Mark not done' : 'Mark done'}: ${esc(a.title)}">${a.status === 'done' ? '✓' : ''}</button>
     <div class="amain">
       <div class="atitle">${esc(a.title)}</div>
       <div class="ameta"><span>${esc(c.name)}</span><span class="tag">${esc(a.type)}</span><span>⏱ ${fmtMin(remaining(a))} left${subs}</span>${a.status === 'doing' ? '<span>• In progress</span>' : ''}${a.source === 'classroom' ? '<span class="src">Classroom</span>' : ''}</div>
@@ -791,6 +791,12 @@ document.addEventListener('keydown', e => {
   if (e.key === 'n' && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && $('#modalBack').hidden) { e.preventDefault(); openEditor(); }
 });
 window.addEventListener('beforeunload', () => logFocus());
+
+// ---------- Errors & offline ----------
+window.addEventListener('error', e => { console.error(e.error || e.message); toast('Something went wrong. Try reloading. If it keeps happening, report it (link at the bottom).', 6000); });
+window.addEventListener('unhandledrejection', e => { console.error(e.reason); });
+window.addEventListener('offline', () => toast('You\'re offline. Everything still works, but syncing needs internet.', 5000));
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 
 // ---------- Boot ----------
 document.documentElement.dataset.theme = S.settings.theme;

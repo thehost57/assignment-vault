@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://thehost57.github.io/assignment-vault/sitemap.xml

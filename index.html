@@ -4,19 +4,43 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Assignment Vault</title>
-<meta name="description" content="Assignment Vault: organize your Google Classroom assignments, estimate time, and plan when to study.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect x='6' y='10' width='52' height='46' rx='10' fill='%237c5cff'/><circle cx='32' cy='33' r='12' fill='none' stroke='white' stroke-width='5'/><path d='M32 21v6M32 39v6M20 33h6M38 33h6' stroke='white' stroke-width='4' stroke-linecap='round'/></svg>">
+<meta name="description" content="Assignment Vault syncs your Google Classroom assignments, estimates how long each one takes, ranks what to do first, and builds a study plan around your free time. Free, private, no account.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://classroom.googleapis.com https://accounts.google.com/gsi/ https://oauth2.googleapis.com; frame-src https://accounts.google.com/gsi/; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'self'">
+<meta name="theme-color" content="#7c5cff">
+<link rel="canonical" href="https://thehost57.github.io/assignment-vault/">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vault">
+<!-- Social previews (iMessage, Discord, X, etc.) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Assignment Vault">
+<meta property="og:title" content="Assignment Vault: your Google Classroom, organized">
+<meta property="og:description" content="Syncs with Google Classroom, estimates time, ranks what to do first, and plans when to study.">
+<meta property="og:url" content="https://thehost57.github.io/assignment-vault/">
+<meta property="og:image" content="https://thehost57.github.io/assignment-vault/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Assignment Vault">
+<meta name="twitter:description" content="Your Google Classroom, organized, with a study plan built for you.">
+<meta name="twitter:image" content="https://thehost57.github.io/assignment-vault/assets/og-image.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
+<a class="skip-link" href="#view">Skip to content</a>
+<noscript><div class="noscript">Assignment Vault needs JavaScript turned on to work.</div></noscript>
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-mark">
+      <div class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 64 64"><rect x="6" y="10" width="52" height="46" rx="10"/><circle cx="32" cy="33" r="12"/><path d="M32 21v6M32 39v6M20 33h6M38 33h6"/></svg>
       </div>
       <div>
@@ -24,7 +48,7 @@
         <div class="brand-sub" id="syncStatus">Not synced yet</div>
       </div>
     </div>
-    <nav class="nav" id="nav">
+    <nav class="nav" id="nav" aria-label="Main">
       <button data-view="today" class="active"><span class="ico">◎</span>Today</button>
       <button data-view="assignments"><span class="ico">☰</span>Assignments</button>
       <button data-view="planner"><span class="ico">▦</span>Study Plan</button>
@@ -47,20 +71,21 @@
         <div class="subtitle" id="viewSub"></div>
       </div>
       <div class="top-actions">
-        <input type="search" id="searchBox" placeholder="Search assignments…">
-        <button class="icon-btn" id="themeBtn" title="Toggle light/dark">☾</button>
+        <input type="search" id="searchBox" placeholder="Search assignments…" aria-label="Search assignments">
+        <button class="icon-btn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle light or dark theme">☾</button>
       </div>
     </header>
-    <section id="view" class="view"></section>
+    <section id="view" class="view" tabindex="-1" aria-live="polite"></section>
+    <footer class="site-foot"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="https://github.com/thehost57/assignment-vault/issues" target="_blank" rel="noopener">Contact / report a bug</a> · <a href="https://github.com/thehost57/assignment-vault" target="_blank" rel="noopener">GitHub</a> · © 2026 Assignment Vault</footer>
   </main>
 </div>
 
 <!-- Assignment editor -->
 <div class="modal-back" id="modalBack" hidden>
-  <div class="modal" role="dialog" aria-modal="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal-head">
       <h2 id="modalTitle">Assignment</h2>
-      <button class="icon-btn" id="modalClose">✕</button>
+      <button class="icon-btn" id="modalClose" aria-label="Close">✕</button>
     </div>
     <form id="editForm" class="form">
       <label>Title<input name="title" required maxlength="200"></label>
@@ -101,7 +126,7 @@
   </div>
 </div>
 
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script src="app.js"></script>
 </body>
 </html>
