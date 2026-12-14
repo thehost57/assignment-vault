@@ -37,6 +37,7 @@
 <body>
 <a class="skip-link" href="#view">Skip to content</a>
 <noscript><div class="noscript">Assignment Vault needs JavaScript turned on to work.</div></noscript>
+<div class="topload" id="topload" aria-hidden="true"><div></div></div>
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
@@ -71,8 +72,12 @@
         <div class="subtitle" id="viewSub"></div>
       </div>
       <div class="top-actions">
-        <input type="search" id="searchBox" placeholder="Search assignments…" aria-label="Search assignments">
-        <button class="icon-btn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle light or dark theme">☾</button>
+        <div class="search-wrap">
+          <span class="search-ico" aria-hidden="true">⌕</span>
+          <input type="search" id="searchBox" placeholder="Search assignments…" aria-label="Search assignments" autocomplete="off">
+          <kbd class="search-kbd" aria-hidden="true">/</kbd>
+        </div>
+        <button class="icon-btn theme-btn" id="themeBtn" title="Switch light/dark mode" aria-label="Switch light or dark mode"><span class="sun">☀</span><span class="moon">☾</span></button>
       </div>
     </header>
     <section id="view" class="view" tabindex="-1" aria-live="polite"></section>
@@ -127,6 +132,26 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- Mobile -->
+<div class="backdrop" id="backdrop" hidden></div>
+<nav class="bottom-nav" aria-label="Quick navigation">
+  <button data-view="today"><span>◎</span>Today</button>
+  <button data-view="assignments"><span>☰</span>Tasks</button>
+  <button data-view="planner"><span>▦</span>Plan</button>
+  <button data-view="focus"><span>◴</span>Focus</button>
+  <button id="moreBtn" type="button"><span>⋯</span>More</button>
+</nav>
+
+<!-- Contact -->
+<a class="fab" href="https://github.com/thehost57/assignment-vault/issues/new" target="_blank" rel="noopener" title="Send feedback or report a bug" aria-label="Contact: send feedback or report a bug"><span aria-hidden="true">💬</span><span class="fab-label">Contact</span></a>
+
+<!-- Privacy notice (we don't use cookies) -->
+<div class="cookie" id="cookieBanner" role="region" aria-label="Privacy notice" hidden>
+  <span aria-hidden="true">🍪</span>
+  <p><b>No cookies, no tracking.</b> Your assignments are saved only in this browser. <a href="privacy.html">Privacy policy</a></p>
+  <button class="btn primary sm" id="cookieOk">Got it</button>
+</div>
 <script src="app.js"></script>
 </body>
 </html>

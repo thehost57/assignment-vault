@@ -12,7 +12,7 @@ const DEFAULT_SETTINGS = {
   breakLen: 10,
   horizon: 14,
   showDone: false,
-  theme: 'dark',
+  theme: 'system',
   lookbackDays: 45
 };
 const PALETTE = ['#7c5cff','#4dabf7','#3ddc97','#ffa94d','#ff5d73','#f783ac','#ffd43b','#20c997','#748ffc','#e599f7'];
@@ -206,7 +206,8 @@ const titles = {
   settings: ['Settings', () => 'Google Classroom, schedule, backups']
 };
 function render() {
-  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  document.querySelectorAll('#nav button, .bottom-nav button[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+  closeMenu();
   $('#viewTitle').textContent = titles[view][0];
   $('#viewSub').textContent = titles[view][1]();
   $('#syncStatus').textContent = S.lastSync ? 'Synced ' + timeAgo(S.lastSync) : 'Not synced yet';
@@ -218,6 +219,13 @@ function timeAgo(t) {
   const s = (Date.now() - t) / 1000;
   if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + 'm ago';
   if (s < 86400) return Math.floor(s / 3600) + 'h ago'; return Math.floor(s / 86400) + 'd ago';
+}
+function hl(text) {
+  const q = $('#searchBox').value.trim();
+  const safe = esc(text);
+  if (!q) return safe;
+  const re = new RegExp('(' + esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig');
+  return safe.replace(re, '<mark>$1</mark>');
 }
 function searchMatch(a) {
   const q = $('#searchBox').value.trim().toLowerCase();
@@ -231,7 +239,7 @@ function rowHTML(a) {
   return `<div class="arow ${a.status === 'done' ? 'done' : ''}" style="--cc:${c.color}" data-open="${a.id}">
     <button class="check ${a.status === 'done' ? 'on' : ''}" data-toggle="${a.id}" title="Mark done" aria-label="${a.status === 'done' ? 'Mark not done' : 'Mark done'}: ${esc(a.title)}">${a.status === 'done' ? '✓' : ''}</button>
     <div class="amain">
-      <div class="atitle">${esc(a.title)}</div>
+      <div class="atitle">${hl(a.title)}</div>
       <div class="ameta"><span>${esc(c.name)}</span><span class="tag">${esc(a.type)}</span><span>⏱ ${fmtMin(remaining(a))} left${subs}</span>${a.status === 'doing' ? '<span>• In progress</span>' : ''}${a.source === 'classroom' ? '<span class="src">Classroom</span>' : ''}</div>
     </div>
     <div class="aright">
@@ -251,7 +259,17 @@ function renderToday() {
   const todayBlocks = plan.days[0].blocks;
   const todayMin = todayBlocks.reduce((s, b) => s + b.len, 0);
   const top = open.filter(searchMatch).sort((a, b) => priority(b).score - priority(a).score).slice(0, 8);
+  if (syncing && !S.assignments.length) return skeletonHTML();
   if (!S.assignments.length) return onboardingHTML();
+  // this week's progress (Mon-Sun)
+  const wk = startOfDay(now); wk.setDate(wk.getDate() - ((wk.getDay() + 6) % 7));
+  const wkEnd = new Date(wk.getTime() + 7 * DAY);
+  const wkItems = S.assignments.filter(a => a.due && new Date(a.due) >= wk && new Date(a.due) < wkEnd);
+  const wkDone = wkItems.filter(a => a.status === 'done').length;
+  const wkPct = wkItems.length ? Math.round(wkDone / wkItems.length * 100) : 0;
+  const workTotal = S.assignments.filter(a => a.due && new Date(a.due) >= wk && new Date(a.due) < wkEnd).reduce((s, a) => s + (a.estMinutes || 0), 0);
+  const workDone = S.assignments.filter(a => a.due && new Date(a.due) >= wk && new Date(a.due) < wkEnd).reduce((s, a) => s + (a.status === 'done' ? (a.estMinutes || 0) : Math.min(a.minutesSpent || 0, a.estMinutes || 0)), 0);
+  const workPct = workTotal ? Math.round(workDone / workTotal * 100) : 0;
   return `
   <div class="grid stats">
     <div class="card stat red"><div class="lbl">Overdue</div><div class="num">${overdue.length}</div></div>
@@ -260,6 +278,12 @@ function renderToday() {
     <div class="card stat green"><div class="lbl">Study today</div><div class="num">${fmtMin(todayMin)}</div></div>
   </div>
   ${plan.overflow.length ? overflowHTML(plan.overflow) : ''}
+  <div class="card mt"><h3>This week's progress</h3>
+    <div class="prog-row"><span>Assignments done</span><span><b>${wkDone}</b> / ${wkItems.length}</span></div>
+    <div class="bar" role="progressbar" aria-valuenow="${wkPct}" aria-valuemin="0" aria-valuemax="100" aria-label="Assignments done this week"><div style="width:${wkPct}%"></div></div>
+    <div class="prog-row"><span>Work time completed</span><span><b>${fmtMin(workDone)}</b> / ${fmtMin(workTotal)}</span></div>
+    <div class="bar" role="progressbar" aria-valuenow="${workPct}" aria-valuemin="0" aria-valuemax="100" aria-label="Work time completed this week"><div style="width:${workPct}%"></div></div>
+  </div>
   <div class="grid two mt">
     <div class="card"><h3>Do these first <span class="count">by priority</span></h3>
       <div class="alist">${top.length ? top.map(rowHTML).join('') : '<div class="empty">Nothing open. You\'re all caught up 🎉</div>'}</div>
@@ -269,6 +293,10 @@ function renderToday() {
       ${plan.days[0].dueHere.length ? `<div class="group-h">Due today</div><div class="alist">${plan.days[0].dueHere.map(rowHTML).join('')}</div>` : ''}
     </div>
   </div>`;
+}
+function skeletonHTML() {
+  return `<div class="grid stats">${'<div class="card"><div class="skel sm"></div><div class="skel" style="height:30px;width:50%"></div></div>'.repeat(4)}</div>
+  <div class="card mt"><div class="skel sm"></div>${'<div class="skel" style="margin-top:8px"></div>'.repeat(5)}</div>`;
 }
 function onboardingHTML() {
   const hasId = !!clientId();
@@ -394,7 +422,7 @@ function renderSettings() {
   return `<div class="settings">
     <div class="card">
       <h3>Google Classroom</h3>
-      <label>Google OAuth Client ID<input id="sClient" value="${esc(st.clientId || '')}" placeholder="${esc(window.AV_CONFIG?.GOOGLE_CLIENT_ID || 'xxxxxxxx.apps.googleusercontent.com')}"></label>
+      <label>Google OAuth Client ID<span class="secret"><input id="sClient" type="password" autocomplete="off" spellcheck="false" value="${esc(st.clientId || '')}" placeholder="${esc(window.AV_CONFIG?.GOOGLE_CLIENT_ID ? 'Using built-in Client ID' : 'xxxxxxxx.apps.googleusercontent.com')}"><button type="button" data-action="toggleSecret" aria-label="Show Client ID" title="Show / hide">👁</button></span></label>
       <p class="hint">${window.AV_CONFIG?.GOOGLE_CLIENT_ID ? 'A Client ID is already built into this site. Only fill this in to override it.' : 'One-time setup, about 5 minutes:'}</p>
       ${window.AV_CONFIG?.GOOGLE_CLIENT_ID ? '' : `<ol class="steps">
         <li>Go to <b>console.cloud.google.com</b> and create a project (e.g. "Assignment Vault").</li>
@@ -415,6 +443,7 @@ function renderSettings() {
         <label>Session length (min)<input type="number" id="sSess" min="10" max="120" step="5" value="${st.sessionLen}"></label>
         <label>Break (min)<input type="number" id="sBreak" min="0" max="30" value="${st.breakLen}"></label>
       </div>
+      <label class="mt">Theme<select id="sTheme"><option value="system" ${st.theme === 'system' ? 'selected' : ''}>Match my device</option><option value="dark" ${st.theme === 'dark' ? 'selected' : ''}>Dark</option><option value="light" ${st.theme === 'light' ? 'selected' : ''}>Light</option></select></label>
       <label class="mt">Plan ahead (days)<input type="number" id="sHorizon" min="3" max="30" value="${st.horizon}"></label>
       <div class="btn-row mt"><button class="btn primary" data-action="saveSettings">Save</button></div>
     </div>
@@ -579,7 +608,8 @@ function toggleDone(id) {
 
 // ---------- Google Classroom ----------
 const SCOPES = 'https://www.googleapis.com/auth/classroom.courses.readonly https://www.googleapis.com/auth/classroom.coursework.me.readonly';
-let token = null, tokenExp = 0, tokenClient = null;
+let token = null, tokenExp = 0, tokenClient = null, syncing = false;
+function topload(pct) { const t = $('#topload'); if (pct === null) { t.classList.remove('on', 'indet'); setTimeout(() => t.firstElementChild.style.width = '0', 300); return; } t.classList.add('on'); t.classList.toggle('indet', pct < 0); if (pct >= 0) t.firstElementChild.style.width = pct + '%'; }
 function clientId() { return (S.settings.clientId || window.AV_CONFIG?.GOOGLE_CLIENT_ID || '').trim(); }
 function getToken() {
   return new Promise((resolve, reject) => {
@@ -613,14 +643,16 @@ async function gapi(path, params = {}) {
 }
 async function sync() {
   if (!clientId()) { view = 'settings'; render(); toast('Add your Google Client ID first (steps are on this page)', 4500); return; }
-  const btn = $('#syncBtn'); btn.disabled = true; btn.textContent = 'Syncing…';
+  const btn = $('#syncBtn'); btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>Syncing…'; syncing = true; topload(-1); if (!S.assignments.length) render();
   try {
     await getToken();
     const courses = await gapi('courses', { studentId: 'me', courseStates: 'ACTIVE', pageSize: 100 });
     const cutoff = Date.now() - S.settings.lookbackDays * DAY;
     let added = 0, updated = 0;
     const seen = new Set();
+    let done = 0; topload(5);
     for (const c of courses) {
+      topload(5 + Math.round(done++ / Math.max(1, courses.length) * 90)); btn.innerHTML = `<span class="spinner"></span>Syncing ${done}/${courses.length}…`;
       ensureCourse('g_' + c.id, c.name + (c.section ? ' · ' + c.section : ''));
       let work = [], subs = [];
       try {
@@ -668,7 +700,7 @@ async function sync() {
     if (/disabled|not been used|SERVICE_DISABLED/i.test(m)) m = 'The Classroom API is not enabled in your Google Cloud project.';
     else if (/admin|domain|policy|access_denied|not allowed/i.test(m)) m = 'Google blocked access. If this is a school account, your school may not allow outside apps. ' + m;
     toast('Sync failed: ' + m, 7000);
-  } finally { btn.disabled = false; btn.textContent = '↻ Sync Google Classroom'; }
+  } finally { syncing = false; topload(100); setTimeout(() => topload(null), 400); btn.disabled = false; btn.textContent = '↻ Sync Google Classroom'; if (!S.assignments.length) render(); }
 }
 function signOut() {
   if (token && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(token, () => { });
@@ -735,6 +767,7 @@ document.addEventListener('click', e => {
   if (t.dataset.edel) { editSubs.splice(Number(t.dataset.edel), 1); return renderSubs(); }
   const act = t.dataset.action;
   if (act === 'sync') sync();
+  else if (act === 'toggleSecret') { const i = t.parentElement.querySelector('input'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; t.textContent = show ? '🙈' : '👁'; t.setAttribute('aria-label', show ? 'Hide Client ID' : 'Show Client ID'); }
   else if (act === 'add') openEditor();
   else if (act === 'demo') loadDemo();
   else if (act === 'signout') signOut();
@@ -753,6 +786,7 @@ document.addEventListener('click', e => {
     st.sessionLen = Math.min(120, Math.max(10, Number(v('#sSess', st.sessionLen)) || 45));
     st.breakLen = Math.min(30, Math.max(0, Number(v('#sBreak', st.breakLen)) || 0));
     st.horizon = Math.min(30, Math.max(3, Number(v('#sHorizon', st.horizon)) || 14));
+    st.theme = v('#sTheme', st.theme); applyTheme(true);
     if (!T.running) { T.total = T.left = st.sessionLen * 60; }
     save(); render(); toast('Settings saved');
   }
@@ -784,10 +818,34 @@ $('#modalClose').onclick = $('#cancelBtn').onclick = closeEditor;
 $('#modalBack').addEventListener('mousedown', e => { if (e.target.id === 'modalBack') closeEditor(); });
 $('#deleteBtn').onclick = () => { if (editing && confirm('Delete this assignment?')) { S.assignments = S.assignments.filter(a => a !== editing); save(); closeEditor(); render(); toast('Deleted'); } };
 $('#addSubtask').onclick = () => { editSubs.push({ text: '', done: false }); renderSubs(); const ins = document.querySelectorAll('[data-etext]'); ins[ins.length - 1]?.focus(); };
-$('#menuToggle').onclick = () => $('.sidebar').classList.toggle('open');
-$('#themeBtn').onclick = () => { S.settings.theme = S.settings.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = S.settings.theme; save(); };
+function openMenu() { $('.sidebar').classList.add('open'); const b = $('#backdrop'); b.hidden = false; requestAnimationFrame(() => b.classList.add('show')); $('#menuToggle').setAttribute('aria-expanded', 'true'); }
+function closeMenu() { const sb = $('.sidebar'); if (!sb || !sb.classList.contains('open')) return; sb.classList.remove('open'); const b = $('#backdrop'); b.classList.remove('show'); setTimeout(() => b.hidden = true, 200); $('#menuToggle').setAttribute('aria-expanded', 'false'); }
+$('#menuToggle').onclick = () => $('.sidebar').classList.contains('open') ? closeMenu() : openMenu();
+$('#moreBtn').onclick = openMenu;
+$('#backdrop').onclick = closeMenu;
+let touchX = null;
+$('.sidebar').addEventListener('touchstart', e => touchX = e.touches[0].clientX, { passive: true });
+$('.sidebar').addEventListener('touchend', e => { if (touchX !== null && touchX - e.changedTouches[0].clientX > 60) closeMenu(); touchX = null; }, { passive: true });
+// sticky header shadow
+window.addEventListener('scroll', () => $('.topbar').classList.toggle('scrolled', window.scrollY > 4), { passive: true });
+// privacy / cookie notice
+if (!localStorage.getItem('av.noticeSeen')) $('#cookieBanner').hidden = false;
+$('#cookieOk').onclick = () => { try { localStorage.setItem('av.noticeSeen', '1'); } catch (e) { } $('#cookieBanner').hidden = true; };
+function applyTheme(animate) {
+  const sys = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  const t = S.settings.theme === 'system' ? sys : S.settings.theme;
+  if (animate) { document.body.classList.add('theme-anim'); setTimeout(() => document.body.classList.remove('theme-anim'), 350); }
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t === 'light' ? '#f4f5fb' : '#0c0d14');
+}
+$('#themeBtn').onclick = () => { S.settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; applyTheme(true); save(); if (view === 'settings') render(); };
+window.matchMedia && matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => { if (S.settings.theme === 'system') applyTheme(true); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#modalBack').hidden) closeEditor();
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if (((e.key === '/' && !typing) || (e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey))) && $('#modalBack').hidden) { e.preventDefault(); $('#searchBox').focus(); $('#searchBox').select(); return; }
+  if (e.key === 'Escape' && document.activeElement.id === 'searchBox') { $('#searchBox').value = ''; $('#searchBox').blur(); render(); }
+  if (e.key === 'Escape' && $('.sidebar').classList.contains('open')) closeMenu();
   if (e.key === 'n' && !e.ctrlKey && !e.metaKey && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && $('#modalBack').hidden) { e.preventDefault(); openEditor(); }
 });
 window.addEventListener('beforeunload', () => logFocus());
@@ -799,7 +857,7 @@ window.addEventListener('offline', () => toast('You\'re offline. Everything stil
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => { });
 
 // ---------- Boot ----------
-document.documentElement.dataset.theme = S.settings.theme;
+applyTheme(false);
 save();
 render();
 checkReminders();
